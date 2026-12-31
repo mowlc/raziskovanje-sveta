@@ -14,6 +14,24 @@ python3 -m http.server 5173 --bind 127.0.0.1
 
 Odprite [igro](http://127.0.0.1:5173/). Izvirni CD ni potreben. Slike, zvoki, animacije in podatki za kazalo so v mapi `original-assets/`. Napredek ostane v brskalniku. Za obstoječi profil uporabite isti brskalnik, naslov in vrata kot ob registraciji.
 
+## Preizkus na tablici prek domačega omrežja
+
+Mac in tablico poveži z istim zaupanja vrednim omrežjem Wi-Fi. V mapi projekta zaženi
+
+```sh
+python3 tablica.py
+```
+
+Na tablici v Safariju ali Chromu odpri celotno povezavo iz terminala, vključno z zadnjo poševnico. Če Mac za Wi-Fi uporablja drug vmesnik, podaj njegov zasebni naslov IPv4 kot argument, na primer `python3 tablica.py 192.168.1.12`. Med preizkusom pusti računalnik prižgan. Strežnik ustavi s Ctrl+C.
+
+Prvo povezavo shrani med zaznamke. Na Macu uporablja ime računalnika s končnico `.local`, zato ostane enaka tudi ob spremembi naslova IP, če omrežje podpira lokalna imena. Če želiš nadaljevati igro, ki si jo začel prek naslova IP, uporabi drugo povezavo z istim IP. Brskalnik loči napredek po gostitelju in vratih.
+
+Skrivni del povezave se ob prvem zagonu shrani v `.tablica.key`, ki jo Git prezre. Če želiš zamenjati povezavo, ustavi strežnik, preimenuj to datoteko in znova zaženi strežnik.
+
+Vsakdo v omrežju s povezavo lahko prebere datoteke igre. Prenos uporablja HTTP brez šifriranja, zato uporabljaj le zaupanja vredno omrežje in izmišljene podatke igralca.
+
+Po sobi, albumu in potnem listu podrsaj levo ali desno. Na zemljevidu med raziskovanjem podrsaj tudi navpično. Lupo premakneš z vlečenjem okvirja. Za večjo sliko obrni tablico ležeče.
+
 ## Preverjanje pred spremembami
 
 V korenski mapi z nameščenim Node.js zaženite

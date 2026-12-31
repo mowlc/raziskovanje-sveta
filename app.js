@@ -32,7 +32,7 @@ function nextVariant(key,values) {
 }
 
 let toastTimer;
-let route = { screen: readProfile() ? "bedroom" : players().length?"players":"title", data: {} };
+let route = { screen: "title", data: {} };
 let history = [];
 
 const tripNames=['Iz Kanade v ZDA','Iz Južne Amerike na Kitajsko','Iz ZDA v Avstralijo','Iz Mehike na Antarktiko','Iz ZDA v Afriko','Iz Južne Amerike v ZDA','Iz ZDA na Kitajsko','Iz Evrope v Afriko','Iz Evrope v ZDA','Iz Afrike v ZDA','Iz Afrike v Južno Ameriko','Iz Afrike v Mehiko','Iz Antarktike v Avstralijo','Iz Kitajske v Avstralijo','Iz Kitajske v Evropo','Iz Avstralije na Japonsko','Iz Avstralije v Evropo','Iz Avstralije v Afriko','Iz Japonske v Kanado'];
@@ -201,6 +201,11 @@ function certificateScreen() {
 }
 
 
+// A local profile key must also work on tablets connecting over LAN HTTP.
+function playerId(){
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte=>byte.toString(16).padStart(2,'0')).join('');
+}
 function readProfile() { try { return JSON.parse(localStorage.getItem("mfawe-profile") || "null"); } catch { return null; } }
 function writeProfile(profile) { localStorage.setItem("mfawe-profile", JSON.stringify(profile)); }
 function progress() { try { return JSON.parse(localStorage.getItem("mfawe-progress") || "{}"); } catch { return {}; } }
@@ -264,12 +269,23 @@ function stage(view,bar,withNav=true) {
 }
 
 // The original renderer keeps a 640 × 460 stage, including the 80px map toolbar.
+// Include the toolbar and any wrapped rows when fitting the tablet viewport.
+const tablet=matchMedia('(any-pointer: coarse)');
+const fitGame=new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect;
+  if(tablet.matches && width && height && entry.target.isConnected){
+    const limit=Math.floor(1000*width/height)/10+'dvh';
+    if(app.style.getPropertyValue('--fit')!==limit)app.style.setProperty('--fit',limit);
+  }
+});
 function present(root) {
   const primary=['bedroom','title','login','map','album','explore','discovery','country','tv','suitcase'];
   if(primary.includes(route.screen) && route.data.channel===undefined){
     for(const bar of root.querySelectorAll(':scope > .strip'))bar.remove();
   }
+  fitGame.disconnect();
   app.replaceChildren(root);
+  fitGame.observe(root);
 }
 
 function backdrop() {
@@ -305,15 +321,25 @@ function edges(view,width,height,onMove,vertical=false) {
     const b=view.hit(name,rect,()=>onMove(...delta),'edge');
     b.style.cursor=dir+'-resize';
   }
+  swipe(view,onMove,vertical);
+}
+function swipe(view,onMove,vertical=false){
+  view.classList.add('swipe-area');
   let origin;
-  view.addEventListener('pointerdown',e=>{origin=[e.clientX,e.clientY]});
-  view.addEventListener('pointerup',e=>{
-    if(!origin) return;
-    const dx=origin[0]-e.clientX,dy=origin[1]-e.clientY;
+  view.addEventListener('pointerdown',e=>{
     origin=null;
-    if(Math.max(Math.abs(dx),Math.abs(dy))<view.clientWidth*.1) return;
-    if(Math.abs(dx)>Math.abs(dy)) onMove(Math.sign(dx),0);
-    else if(vertical) onMove(0,Math.sign(dy));
+    if(!e.isPrimary || e.button!==0 || e.target.closest('.inset,.tour,.reward,.places-lens,input,select,textarea'))return;
+    origin=e;
+  });
+  view.addEventListener('pointercancel',()=>{origin=null});
+  view.addEventListener('pointerup',e=>{
+    if(origin?.pointerId!==e.pointerId)return;
+    const dx=origin.clientX-e.clientX,dy=origin.clientY-e.clientY;
+    origin=null;
+    const horizontal=Math.abs(dx)>Math.abs(dy);
+    if(!horizontal&&!vertical)return;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<Math.min(64,view.clientWidth*.1))return;
+    onMove(horizontal?Math.sign(dx):0,horizontal?0:Math.sign(dy));
   });
 }
 const centeredLens=()=>({x:185,y:75});
@@ -350,13 +376,22 @@ function placesSwitch(n,b){
   }
   let start;
   b.style.touchAction='none';
-  b.onpointerdown=e=>{start=e.clientY;b.setPointerCapture(e.pointerId)};
-  b.onclick=e=>{
-    const rect=b.getBoundingClientRect();
-    const y=(e.clientY-rect.top)/rect.height;
-    const dragged=e.detail && Math.abs(start-e.clientY)>rect.height*.12;
-    togglePlaces(dragged?y<.27?0:y>.52?2:1:undefined);
+  b.onpointerdown=e=>{
+    if(!e.isPrimary)return;
+    start=e.clientY;
+    b.setPointerCapture(e.pointerId);
   };
+  b.onpointercancel=()=>{start=undefined};
+  b.onpointerup=e=>{
+    if(!e.isPrimary)return;
+    const rect=b.getBoundingClientRect();
+    if(Math.abs(start-e.clientY)>rect.height*.12){
+      const y=(e.clientY-rect.top)/rect.height;
+      togglePlaces(y<.27?0:y>.52?2:1);
+    }
+    start=undefined;
+  };
+  b.onclick=()=>togglePlaces();
 }
 function placesLens(view,tile,pos){
   // The cutout shows the same coordinates on the CD's second map.
@@ -419,18 +454,18 @@ function nav() {
     const b=n.hit(label,[edges[i],0,edges[i+1],80],()=>target==='back'?back():target==='places'?togglePlaces():go(target));
     if(target==='places')placesSwitch(n,b);
     const num=[1,2,3,0,4,5,6][i];
-    if(num) b.onpointerenter=()=>n.animate('NAV/NAVBAR'+num+'A.ANI',{sound:false});
+    if(num) b.onpointerenter=e=>e.pointerType!=='touch'&&n.animate('NAV/NAVBAR'+num+'A.ANI',{sound:false});
   });
   return n;
 }
 function players(){
   return JSON.parse(localStorage.getItem('mfawe-players')||'[]');
 }
-function exitGame(){
+function showPlayerSelection(){
   const profile=readProfile();
   if(profile){
     const others=players().filter(p=>p.profile.id!==profile.id);
-    profile.id??=crypto.randomUUID();
+    profile.id??=playerId();
     localStorage.setItem('mfawe-players',JSON.stringify([{profile,state:progress()},...others]));
     localStorage.removeItem('mfawe-profile');
     localStorage.removeItem('mfawe-progress');
@@ -466,10 +501,12 @@ function titleScreen() {
   view.animate(clips.titl1m1a,{sound:false}).then(done=>{
     if(done) view.animate(clips.titl1m2a,{sound:false});
   });
-  const start=()=>{loginDraft={};go('login',{step:2},false)};
-  view.hit('Začni novo raziskovanje',[0,0,640,460],start);
+  const returning=!!readProfile() || players().length>0;
+  const start=returning?showPlayerSelection:()=>go('login',{step:2},false);
+  const cover=view.hit(returning?'Izberi potni list':'Začni novo raziskovanje',[0,0,640,460],start);
+  cover.removeAttribute('title');
   view.classList.add('title-scene');
-  return stage(view,strip(button('Začni novo raziskovanje',start)),false);
+  return stage(view,null,false);
 }
 let lampOn=false;
 function bedroomScreen(data={}) {
@@ -499,7 +536,7 @@ function bedroomScreen(data={}) {
   }
   for(const [label,target,...box] of rooms[roomIndex]) {
     if(target==='exit'){
-      view.hit(label,box,exitGame);
+      view.hit(label,box,showPlayerSelection);
       continue;
     }
     if(target==='lamp'){
@@ -530,7 +567,7 @@ function bedroomScreen(data={}) {
     }
     const play=()=>view.animate(clips['bdrm'+n+'m'+target+'a']);
     const b=view.hit(label,box,()=>label==='Vlak'?tour():typeof target==='string'?go(target):play());
-    if(typeof target==='number') b.onpointerenter=()=>view.animate(clips['bdrm'+n+'m'+target+'a'],{sound:false});
+    if(typeof target==='number') b.onpointerenter=e=>e.pointerType!=='touch'&&view.animate(clips['bdrm'+n+'m'+target+'a'],{sound:false});
   }
   edges(view,640,460,dx=>setRoom(roomIndex+dx));
   const bar=strip(button('‹',()=>setRoom(roomIndex-1)),'Moja soba '+n+' / 4',button('›',()=>setRoom(roomIndex+1)),button('Potni list',()=>go('passport')),button('Potovanja',()=>go('journeys')));
@@ -867,6 +904,7 @@ function albumScreen(data) {
   view.classList.add('book');
   const p=progress(), total=count(p);
   const turn=i=>go('album',{page:i},false);
+  swipe(view,dx=>{if(page+dx>=0)turn((page+dx)%pages.length)});
   const previous=button('‹ Prejšnja',()=>turn(page-1));
   previous.disabled=page===0;
   const next=button(page===0?'Odpri album ›':page===11?'Naslovnica':'Naslednja ›',()=>turn((page+1)%12));
@@ -1006,6 +1044,14 @@ function loginScreen({step=1}) {
     input.readOnly=!editing;
     input.style.top=y+'%';
     if(field==='age') input.inputMode='numeric';
+    input.enterKeyHint=field==='address'?'done':'next';
+    input.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing||!editing)return;
+      if(input.nextElementSibling?.matches('input')){
+        e.preventDefault();
+        input.nextElementSibling.focus();
+      }
+    };
     form.append(input);
   }
   view.append(form);
@@ -1013,22 +1059,31 @@ function loginScreen({step=1}) {
     view.animate(clips.login1a);
     view.hit('Prejšnji obraz',[407,83,455,125],()=>cycle(-1),'portrait-up');
     view.hit('Naslednji obraz',[407,125,455,167],()=>cycle(1),'portrait-down');
+    const confirm=document.createElement('button');
+    confirm.type='submit';
+    confirm.className='passport-confirm';
+    confirm.textContent='Potrdi';
+    form.append(confirm);
+    form.noValidate=true;
     form.onsubmit=e=>{
       e.preventDefault();
+      const missing=form.querySelector('input:required:invalid') ||
+        [...form.querySelectorAll('input:required')].find(input=>!input.value.trim());
+      if(missing){
+        missing.focus();
+        return toast('Vpiši ime in starost.');
+      }
       loginDraft=Object.fromEntries(new FormData(form));
       loginDraft.face=selectedFace;
-      if(!loginDraft.name.trim()||!loginDraft.age.trim()) return toast('Vpiši ime in starost.');
       move(3);
     };
-    const confirm=()=>form.requestSubmit();
-    view.hit('Done',[326,221,386,253],confirm);
     view.hit('Novi potni list',[285,274,430,310],()=>{form.reset();loginDraft={};selectedFace=1;cycle(0)});
-    return loginStage(strip(button('Potrdi',confirm)));
+    return loginStage(null);
   }
   view.animate(clips.login3a,{sound:false});
   const enter=()=>{
     history=[];
-    writeProfile({...loginDraft,id:crypto.randomUUID(),created:new Date().toISOString()});
+    writeProfile({...loginDraft,id:playerId(),created:new Date().toISOString()});
     go('bedroom',{room:0,welcome:true},false);
     audio('LOGIN/LOGIN4S.WAV');
   };
@@ -1047,8 +1102,8 @@ function suitcaseScreen() {
     ['Kako raziskuješ','draw',[295,143,396,254]],['Možnosti','options',[282,284,390,366],4],
     ['Izhod','players',[410,282,484,367],5]
   ]) {
-    const b=view.hit(label,box,target==='players'?exitGame:()=>go(target));
-    if(n) b.onpointerenter=()=>view.animate('OPTIONS/SUIT1P'+n+'A.ANI',{sound:false});
+    const b=view.hit(label,box,target==='players'?showPlayerSelection:()=>go(target));
+    if(n) b.onpointerenter=e=>e.pointerType!=='touch'&&view.animate('OPTIONS/SUIT1P'+n+'A.ANI',{sound:false});
   }
   view.hit('Natisni',[52,285,136,365],()=>window.print());
   view.hit('Skopiraj napredek',[163,282,255,365],async()=>{
@@ -1259,8 +1314,12 @@ function postcardsScreen(data){
       }
       fit();
       input.oninput=()=>{fit();draft[k]=input.value;saveProgress(key,draft)};
+      input.enterKeyHint=k==='country'?'done':'next';
       input.onkeydown=e=>{
-        if(e.key==='Enter')input.nextElementSibling?.focus();
+        if(e.key==='Enter'&&!e.isComposing){
+          if(input.nextElementSibling?.matches('input'))input.nextElementSibling.focus();
+          else input.blur();
+        }
       };
       image.append(input);
     }

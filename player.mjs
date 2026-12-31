@@ -12,9 +12,9 @@ function report(error) {
 }
 function unlock() {
   context ??= new AudioContext();
-  if (context.state==='suspended') context.resume();
+  if (context.state==='suspended'||context.state==='interrupted') context.resume().catch(()=>{});
 }
-for(const type of ['pointerdown','keydown','click']) document.addEventListener(type,unlock,{capture:true});
+for(const type of ['pointerdown','pointerup','keydown','click']) document.addEventListener(type,unlock,{capture:true});
 export function silence() {
   speechId++;
   source?.stop();

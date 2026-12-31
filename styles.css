@@ -294,7 +294,8 @@ body { background:#080808; }
 #app { width:min(100%, 126dvh, 1080px); padding:0; }
 .game-shell { border:0; border-radius:0; box-shadow:none; width:100%; }
 .game-shell.original { background:#110e09; }
-.original .scene { touch-action:pinch-zoom; }
+.original .scene { touch-action:manipulation; }
+.original .swipe-area { touch-action:pinch-zoom; }
 .original .hit { border-radius:0; }
 .original .hit:hover:not(:focus-visible):not(.marked),
 .original .album-link { outline:none; box-shadow:none; background-color:transparent; animation:none; }
@@ -433,3 +434,25 @@ body { background:#080808; }
 .original .hit.board-control:hover:not(:focus-visible):not(.marked) {background-color:#fff}
 .board-pin .scene {box-shadow:.3cqw .5cqw .65cqw #54300799}
 .board-pin:hover .scene {transform:scale(1.05)}
+
+@media (any-pointer:coarse) {
+  #app {width:min(100%,var(--fit,126dvh));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #app input {user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+  button {touch-action:manipulation}
+  .close-window,.dismiss,.skip-tour {min-width:40px;min-height:40px;font-size:max(20px,2.5cqw)}
+  .strip button,.strip select,.book-entry,.player {min-height:40px}
+  .book-search,.identity input,.flag-sheet input {font-size:max(16px,3cqw)}
+  .book-search {font-size:max(16px,5cqw);height:max(26px,4.2%)}
+  .original .player-list,.original .book-results {touch-action:pan-y pinch-zoom}
+  .post-choice,.board-pin,.hit {-webkit-tap-highlight-color:transparent}
+  .board-pin:hover .scene {transform:none}
+}
+
+/* Cover the printed English label on the original passport. */
+.login-book .passport-confirm {
+  position:absolute; left:74%; top:59%; transform:translate(-50%,-50%);
+  width:19%; height:9%; min-height:44px; padding:0;
+  background:#fff; color:#c31b14; border:2px outset #ddd;
+  font:bold max(16px,2.4cqw) Georgia,serif;
+}
+.passport-confirm:active {border-style:inset;background:#fff2c4}
