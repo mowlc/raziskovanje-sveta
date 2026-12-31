@@ -116,4 +116,4 @@ Pred javno objavo je treba z DZS razjasniti pravice za distribucijo kode in grad
 
 ---
 
-<sub>© Ne lastim si pravic do izvirne igre in njenega gradiva. Te ostajajo pri njihovih imetnikih. Svoje prispevke k spletni obnovi dajem v prosto uporabo, spreminjanje in deljenje za kateri koli namen, kolikor imam pravico to dovoliti.</sub>
+<sub>© Ne lastim si pravic do izvirne igre in njenega gradiva. Te ostajajo pri njihovih imetnikih.</sub>
