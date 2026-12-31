@@ -247,7 +247,7 @@ const rooms=[
   [['Zemljevid sveta','map',260,14,552,244],['Kovček','suitcase',458,254,606,364],['Vozila',1,22,18,228,190],['Opica',2,370,270,456,356],['Telefon',3,4,236,99,326],['Kenguru',4,238,235,365,393],['Vlak',6,333,358,526,432],['Blazina',8,20,330,116,413]],
   [['Izberi državo','flags',294,28,511,188],['Igre','activities',280,303,638,448],['Kovček','suitcase',0,323,78,458],['Izhod','exit',135,60,225,139],['Halja',3,126,140,220,376],['Svetilka','lamp',284,220,377,328]],
   [['Televizija','tv',311,190,457,336],['Kazalo','index',236,227,310,326],['Globus',1,42,144,125,261],['Kovček','suitcase',542,285,640,384],['Pingvin',2,357,47,434,136],['Album s slikami','album',438,27,491,134],['Potni list','passport',491,60,529,134],['Okno','weather',123,18,309,194]],
-  [['Razglednice','board',31,20,353,255],['Potni list','passport',318,230,379,302],['Kovček','suitcase',0,323,112,443],['Avto',2,382,135,460,199],['Letalo',1,339,68,441,134],['Podmornica',3,482,47,570,114],['Ladja',4,512,122,625,209],['Telefon',5,411,270,493,356],['Blazina',7,170,338,303,432]]
+  [['Razglednice','board',31,20,353,255],['Kazalo','index',318,230,379,302],['Kovček','suitcase',0,323,112,443],['Avto',2,382,135,460,199],['Letalo',1,339,68,441,134],['Podmornica',3,482,47,570,114],['Ladja',4,512,122,625,209],['Telefon',5,411,270,493,356],['Blazina',7,170,338,303,432]]
 ];
 
 function strip(...children) {
@@ -1166,14 +1166,13 @@ function pinMail(view){
   const mail=progress().mail||[];
   mail.slice(-10).reverse().forEach(({number},i)=>{
     const x=48+i%5*60,y=46+Math.floor(i/5)*99;
-    const pin=view.hit('Preberi · '+postPlaces[number-1],[x,y,x+64,y+58],()=>go('postcards',{letter:mail.length-1-i}));
+    const pin=view.hit('Preberi · '+postPlaces[number-1],[x,y,x+64,y+58],()=>postcardsScreen({letter:mail.length-1-i,host:view}));
     pin.append(scene('POST/POST'+digits(number)+(i%2+2)+'D.DIB',77,68));
   });
 }
 function postcardsScreen(data){
   const saved=progress(),mail=saved.mail||[],letter=mail[data.letter];
   const n=letter?.number||data.number||postPlaces.indexOf(data.place)+1;
-  const bar=strip();
   const home=()=>go('bedroom',{room:3},false);
   const list=()=>go('postcards',{board:true},false);
   const write=()=>go('postcards',{choose:true},false);
@@ -1191,19 +1190,36 @@ function postcardsScreen(data){
   }
   if(!n){
     const board=scene('BEDROOM/BED4/BDRM4M.DIB',640,460);
+    board.ready.then(()=>{
+      // Enlarge the corkboard, replacing the overlapping mobile and calendar
+      // with unobstructed sections of the same wooden frame.
+      const source=board.firstChild;
+      const ctx=board.children[1].getContext('2d');
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(source,33,20,320,240,0,0,640,460);
+      ctx.save();
+      ctx.translate(640,0);
+      ctx.scale(-1,1);
+      ctx.drawImage(source,33,76,45,54,0,106,90,105);
+      ctx.drawImage(source,33,198,45,62,0,341,90,119);
+      ctx.restore();
+    });
     const start=data.start||0;
     const entries=mail.map(({number},index)=>({number,index})).reverse();
     entries.slice(start,start+12).forEach(({number,index},i)=>{
-      const x=48+(i%4)*74,y=43+Math.floor(i/4)*63;
-      const pin=board.hit(postPlaces[number-1]+' · '+(index+1),[x,y,x+65,y+45],()=>go('postcards',{letter:index},false));
+      const x=34+i%4*148,y=64+Math.floor(i/4)*118;
+      const pin=board.hit(postPlaces[number-1]+' · '+(index+1),[x,y,x+128,y+86],
+        ()=>postcardsScreen({letter:index,host:board}),'board-pin');
       pin.append(scene(postFile(number,false),424,284));
     });
-    board.hit('Napiši razglednico',[55,8,309,42],write);
-    if(start)bar.append(button('‹',()=>go('postcards',{board:true,start:start-12},false)));
-    if(start+12<entries.length)bar.append(button('›',()=>go('postcards',{board:true,start:start+12},false)));
-
-    board.hit('Nazaj v sobo',[0,260,640,460],home);
-    return stage(board,bar.childElementCount?bar:null,false);
+    function control(label,box,action){
+      board.hit(label,box,action,'board-control').textContent=label;
+    }
+    control('Nazaj',[26,19,104,48],back);
+    control('Napiši razglednico',[215,396,425,431],write);
+    if(start)control('‹',[28,396,75,431],()=>go('postcards',{board:true,start:start-12},false));
+    if(start+12<entries.length)control('›',[565,396,612,431],()=>go('postcards',{board:true,start:start+12},false));
+    return stage(board,null,false);
   }
   const key='draft:'+n;
   const fields=[
@@ -1262,7 +1278,7 @@ function postcardsScreen(data){
   if(data.host)return inset(data.host,frame,'razglednico');
   const root=backdrop();
   const host=root.firstChild;
-  host.hit('Zapri razglednico',[0,0,640,460],letter?list:back,'silent-hit');
+  host.hit('Zapri razglednico',[0,0,640,460],back,'silent-hit');
   frame.classList.add('mail-standalone');
   host.append(frame);
   return root;

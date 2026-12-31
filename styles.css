@@ -425,3 +425,11 @@ body { background:#080808; }
 .player-face {width:6cqw}
 
 .needle.crossing {mask-image:linear-gradient(to top,#000 0 .65cqw,transparent .65cqw 4.9cqw,#000 4.9cqw)}
+
+.original .hit.board-control {
+  font:bold 2.7cqw Georgia,serif;color:#193e79;background:#fff6dc;
+  border:1px solid #774d27;border-radius:.5cqw;box-shadow:0 .25cqw .4cqw #54300780;
+}
+.original .hit.board-control:hover:not(:focus-visible):not(.marked) {background-color:#fff}
+.board-pin .scene {box-shadow:.3cqw .5cqw .65cqw #54300799}
+.board-pin:hover .scene {transform:scale(1.05)}
