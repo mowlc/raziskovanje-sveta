@@ -14,14 +14,16 @@
   <strong>151 kartic</strong> · <strong>30 nalepk</strong> · <strong>19 potovanj</strong>
 </p>
 
+<p align="center"><a href="https://mowlc.github.io/raziskovanje-sveta/"><strong>▶ Igraj v brskalniku</strong></a></p>
+
 Vse se začne v otroški sobi. Na steni visi zemljevid sveta, na mizi čakajo igre, v kovčku pa je potni list. Izberi celino, poišči živali in znamenitosti ter pošlji razglednico domov. Ko se vrneš v sobo, te bo čakala na oglasni deski.
 
-## 🖥️ Zagon na računalniku
+## 🖥️ Lokalni zagon na računalniku
 
-Potrebuješ **Python 3** in sodoben brskalnik. Izvirni CD ni potreben. Za prvi prenos se z GitHub CLI prijavi v račun, ki ima dostop do zasebnega repozitorija.
+Potrebuješ **Python 3** in sodoben brskalnik. Izvirni CD ni potreben. Za prenos repozitorija uporabi Git.
 
 ```sh
-gh repo clone mowlc/raziskovanje-sveta
+git clone https://github.com/mowlc/raziskovanje-sveta.git
 cd raziskovanje-sveta
 python3 -m http.server 5173 --bind 127.0.0.1
 ```
@@ -110,7 +112,7 @@ Za igranje Node.js ni potreben.
 
 Nekatere zvočne replike, dogodki v mirovanju in povezave v besedilu še manjkajo. Deli kazala, iger v sobi, nastavitev, tiskanja, kopiranja in razglednic so poenostavljeni. Razglednice se shranjujejo lokalno. Starega ročnega števca brez podatkov o posameznih nalepkah ni mogoče pretvoriti v zbirko.
 
-Pred javno objavo je treba z DZS razjasniti pravice za distribucijo kode in gradiva.
+**Objava na GitHub Pages.** Razvoj poteka na veji `main`. Ob posodobitvi veje `release` [GitHub Actions](https://github.com/mowlc/raziskovanje-sveta/actions/workflows/pages.yml) preveri kodo in podatke ter objavi datoteke za brskalnik. Ob neuspešnem preverjanju ostane objavljena zadnja uspešna različica.
 
 </details>
 
